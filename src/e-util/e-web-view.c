@@ -1011,7 +1011,7 @@ web_view_update_cors_allow_list (WebKitWebView *web_view)
 	GPtrArray *allow_list;
 	GSList *link;
 
-	allow_list = g_ptr_array_new_full (g_slist_length (known_schemes), g_free);
+	allow_list = g_ptr_array_new_full (g_slist_length (known_schemes) + 1, g_free);
 
 	for (link = known_schemes; link; link = g_slist_next (link)) {
 		const gchar *scheme_str = link->data;
@@ -1087,9 +1087,8 @@ web_view_constructor (GType type,
 				const gchar *source_webkitdatadir;
 				#endif
 
-				web_context = webkit_web_context_new ();
+				web_context = e_web_view_new_web_context ();
 
-				webkit_web_context_set_cache_model (web_context, WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 				webkit_web_context_set_web_process_extensions_directory (web_context, EVOLUTION_WEB_EXTENSIONS_DIR);
 				webkit_web_context_add_path_to_sandbox (web_context, EVOLUTION_WEBKITDATADIR, TRUE);
 				/* DoxMail: the extensions link the private libraries, which
@@ -3680,6 +3679,44 @@ e_web_view_get_default_webkit_settings (void)
 	e_web_view_utils_apply_minimum_font_size (settings);
 
 	return settings;
+}
+
+/**
+ * e_web_view_new_web_context:
+ *
+ * Creates a new #WebKitWebContext with the cache model and the memory
+ * pressure settings used by the previews and the editor. A mail client
+ * shows one document at a time, so its web processes do not need the
+ * WebKit defaults, which let a web process keep caches until it uses
+ * about 1 GB (a third of min(RAM, 3 GB)) before it starts to release them.
+ *
+ * Returns: (transfer full): a new #WebKitWebContext
+ *
+ * Since: 3.60
+ **/
+WebKitWebContext *
+e_web_view_new_web_context (void)
+{
+	WebKitMemoryPressureSettings *mps;
+	WebKitWebContext *web_context;
+
+	mps = webkit_memory_pressure_settings_new ();
+	/* In MB. The web process starts releasing caches at the conservative
+	 * threshold (a fraction of the limit) and does it aggressively at the
+	 * strict one. No kill threshold: killing it would blank the view. */
+	webkit_memory_pressure_settings_set_memory_limit (mps, 256);
+	webkit_memory_pressure_settings_set_conservative_threshold (mps, 0.4);
+	webkit_memory_pressure_settings_set_strict_threshold (mps, 0.6);
+
+	web_context = g_object_new (WEBKIT_TYPE_WEB_CONTEXT,
+		"memory-pressure-settings", mps,
+		NULL);
+
+	webkit_memory_pressure_settings_free (mps);
+
+	webkit_web_context_set_cache_model (web_context, WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
+
+	return web_context;
 }
 
 void

@@ -131,6 +131,8 @@ GtkWidget *	e_web_view_new			(void);
 WebKitSettings *
 		e_web_view_get_default_webkit_settings
 						(void);
+WebKitWebContext *
+		e_web_view_new_web_context	(void);
 void		e_web_view_utils_apply_minimum_font_size
 						(WebKitSettings *wk_settings);
 gint		e_web_view_get_minimum_font_size(EWebView *web_view);

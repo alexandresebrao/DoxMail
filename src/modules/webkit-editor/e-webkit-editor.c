@@ -4391,9 +4391,8 @@ webkit_editor_constructor (GType type,
 				};
 				gint ii;
 
-				web_context = webkit_web_context_new ();
+				web_context = e_web_view_new_web_context ();
 
-				webkit_web_context_set_cache_model (web_context, WEBKIT_CACHE_MODEL_DOCUMENT_VIEWER);
 				webkit_web_context_set_web_process_extensions_directory (web_context, EVOLUTION_WEB_EXTENSIONS_WEBKIT_EDITOR_DIR);
 				webkit_web_context_add_path_to_sandbox (web_context, EVOLUTION_WEBKITDATADIR, TRUE);
 				/* DoxMail: the extensions link the private libraries, which
