@@ -4528,20 +4528,55 @@ e_util_link_requires_reference (const gchar *href,
 /**
  * e_util_call_malloc_trim_limited:
  *
- * Calls e_util_call_malloc_trim(), but not more often than once per 30 minutes.
+ * Calls e_util_call_malloc_trim(), but not more often than once per 30 seconds.
+ * A call within that interval is deferred to its end, not dropped.
  *
  * Since: 3.52
  **/
+#define MALLOC_TRIM_INTERVAL_SECONDS 30
+
+static gint64 malloc_trim_last_called = 0;
+static guint malloc_trim_deferred_id = 0;
+G_LOCK_DEFINE_STATIC (malloc_trim);
+
+static gboolean
+e_util_call_malloc_trim_deferred_cb (gpointer user_data)
+{
+	G_LOCK (malloc_trim);
+	malloc_trim_deferred_id = 0;
+	malloc_trim_last_called = g_get_monotonic_time ();
+	G_UNLOCK (malloc_trim);
+
+	e_util_call_malloc_trim ();
+
+	return G_SOURCE_REMOVE;
+}
+
 void
 e_util_call_malloc_trim_limited (void)
 {
-	static gint64 last_called = 0;
-	gint64 now = g_get_real_time ();
+	gint64 now = g_get_monotonic_time ();
+	gboolean call_now = FALSE;
 
-	if (now >= last_called + (30 * 60 * G_USEC_PER_SEC)) {
-		last_called = now;
-		e_util_call_malloc_trim ();
+	G_LOCK (malloc_trim);
+
+	if (!malloc_trim_last_called || now >= malloc_trim_last_called + (MALLOC_TRIM_INTERVAL_SECONDS * G_USEC_PER_SEC)) {
+		malloc_trim_last_called = now;
+		call_now = TRUE;
+	} else if (!malloc_trim_deferred_id) {
+		/* DoxMail: a call within the interval used to be dropped, which left the
+		   memory freed by the last folder sync or message list regen unreleased
+		   until the next one; trim when the interval ends instead. */
+		gint64 wait_ms = (malloc_trim_last_called + (MALLOC_TRIM_INTERVAL_SECONDS * G_USEC_PER_SEC) - now) / 1000;
+
+		malloc_trim_deferred_id = g_timeout_add_full (G_PRIORITY_LOW, (guint) MAX (wait_ms, 1),
+			e_util_call_malloc_trim_deferred_cb, NULL, NULL);
 	}
+
+	G_UNLOCK (malloc_trim);
+
+	if (call_now)
+		e_util_call_malloc_trim ();
 }
 
 static gboolean

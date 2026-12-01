@@ -65,6 +65,10 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+
 #include "e-util/e-util.h"
 
 #define APPLICATION_ID E_APPLICATION_ID
@@ -289,6 +293,17 @@ main (gint argc,
 
 #ifdef G_OS_WIN32
 	e_util_win32_initialize ();
+#endif
+
+#if defined (__GLIBC__) && defined (M_ARENA_MAX)
+	/* DoxMail: glibc gives each thread that allocates concurrently its
+	   own arena, up to 8 per CPU. Camel runs many short-lived worker
+	   threads, so freed memory ends up scattered across dozens of
+	   arenas that malloc_trim() can hardly give back, and the RSS only
+	   grows over a day of use. A few arenas are plenty for a mail
+	   client. MALLOC_ARENA_MAX in the environment still wins. */
+	if (!g_getenv ("MALLOC_ARENA_MAX"))
+		mallopt (M_ARENA_MAX, 4);
 #endif
 
 	bindtextdomain (GETTEXT_PACKAGE, EVOLUTION_LOCALEDIR);
