@@ -221,7 +221,13 @@ e_table_header_draw_button (cairo_t *cr,
 
 		e_table_col_ensure_surface (ecol, widget);
 
-		g_return_if_fail (ecol->surface != NULL);
+		if (!ecol->surface) {
+			/* Not g_return_if_fail(): that left the layout and an unmatched
+			   gtk_style_context_save() behind on every header redraw. */
+			g_object_unref (layout);
+			gtk_style_context_restore (context);
+			return;
+		}
 
 		pwidth = ecol->surface_width;
 		pheight = ecol->surface_height;

@@ -1859,6 +1859,11 @@ eti_unrealize (GnomeCanvasItem *item)
 
 	eti_unrealize_cell_views (eti);
 
+	/* Each realize connects it again; the message list's ETableItems are
+	   unrealized and realized again on every regen, which piled up handlers
+	   pointing at freed items. */
+	g_signal_handlers_disconnect_by_func (item->canvas, eti_tree_unfreeze, eti);
+
 	eti->height = 0;
 
 	if (GNOME_CANVAS_ITEM_CLASS (e_table_item_parent_class)->unrealize)

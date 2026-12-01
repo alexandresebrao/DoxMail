@@ -1299,6 +1299,7 @@ ethi_start_drag (ETableHeaderItem *ethi,
 		col_width, ethi->height,
 		(ETableColArrow) GPOINTER_TO_INT (g_hash_table_lookup (
 			arrows, GINT_TO_POINTER (ecol->spec->model_col))));
+	cairo_destroy (cr);
 	e_gtk_drag_set_icon_surface (context, s);
 	cairo_surface_destroy (s);
 
