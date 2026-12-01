@@ -482,7 +482,12 @@ focus_tracker_set_window (EFocusTracker *focus_tracker,
 	g_return_if_fail (GTK_IS_WINDOW (window));
 	g_return_if_fail (focus_tracker->priv->window == NULL);
 
-	focus_tracker->priv->window = g_object_ref (window);
+	/* DoxMail: a weak pointer. The window owns its focus tracker, and
+	   with a strong reference here the pair only went away when
+	   something ran dispose on the window. GTK 3's gtk_widget_destroy()
+	   did; GTK 4's gtk_window_destroy() does not, so every closed
+	   composer and message window stayed in memory with its WebKit view. */
+	g_set_weak_pointer (&focus_tracker->priv->window, window);
 
 	g_signal_connect (
 		window, "notify::focus-widget",
@@ -635,7 +640,12 @@ focus_tracker_dispose (GObject *object)
 		e_gtk_clipboard_get (E_GTK_SELECTION_CLIPBOARD),
 		G_SIGNAL_MATCH_DATA, 0, 0, NULL, NULL, focus_tracker);
 
-	disconnect_and_unref (focus_tracker->priv->window);
+	if (focus_tracker->priv->window) {
+		g_signal_handlers_disconnect_matched (
+			focus_tracker->priv->window, G_SIGNAL_MATCH_DATA,
+			0, 0, NULL, NULL, focus_tracker);
+		g_clear_weak_pointer (&focus_tracker->priv->window);
+	}
 	disconnect_and_unref (focus_tracker->priv->cut_clipboard);
 	disconnect_and_unref (focus_tracker->priv->copy_clipboard);
 	disconnect_and_unref (focus_tracker->priv->paste_clipboard);

@@ -18,6 +18,7 @@
 #include <gobject/gvaluecollector.h>
 
 #include "e-gtk4-compat.h"
+#include "e-misc-utils.h"
 
 #define BORDER_WIDTH_KEY "e-gtk-border-width"
 #define INNER_PANED_KEY "e-gtk-inner-paned"
@@ -723,7 +724,23 @@ e_gtk_widget_destroy (gpointer widget)
 	g_return_if_fail (GTK_IS_WIDGET (widget));
 
 	if (GTK_IS_WINDOW (widget)) {
-		gtk_window_destroy (widget);
+		/* DoxMail: gtk_window_destroy() only hides the window and drops
+		 * the toplevel reference; GTK 3's gtk_widget_destroy() also ran
+		 * dispose, which is what breaks the reference cycles between a
+		 * window and what it holds (focus tracker, UI managers, signal
+		 * handlers on the shell). Without it a closed composer or message
+		 * window, with its WebKit view, was never freed. Not while
+		 * e_gtk_dialog_run() runs it: its caller reads it afterwards. */
+		if (e_gtk_dialog_is_running (widget)) {
+			gtk_window_destroy (widget);
+		} else {
+			g_object_ref (widget);
+			gtk_window_destroy (widget);
+			g_object_run_dispose (widget);
+			g_object_unref (widget);
+			/* a composer or message window frees several MB at once */
+			e_util_call_malloc_trim_limited ();
+		}
 		return;
 	}
 
