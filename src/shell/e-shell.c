@@ -3448,8 +3448,11 @@ e_shell_create_shell_window (EShell *shell,
 		/* Also check alerts for failed authentications */
 		shell_process_failed_authentications (shell);
 
-		/* DoxMail: a composer editor made ready while idle, so New opens at once */
-		e_named_timeout_add_seconds (3, shell_prepare_html_editor_cb, NULL);
+		/* DoxMail: a composer editor made ready while idle, so New opens at once.
+		 * The mail view asks for it once its first message list is built;
+		 * this later one covers the other views and a list that never
+		 * finishes. Preparing twice is harmless: it is done once. */
+		e_named_timeout_add_seconds_full (G_PRIORITY_LOW, 20, shell_prepare_html_editor_cb, NULL, NULL);
 
 		if (g_getenv ("DOXMAIL_ACTIVATE") && *g_getenv ("DOXMAIL_ACTIVATE")) {
 			DevActivate *da = g_new0 (DevActivate, 1);

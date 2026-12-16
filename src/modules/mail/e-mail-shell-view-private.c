@@ -528,6 +528,30 @@ mail_shell_view_folder_renamed_cb (MailFolderCache *folder_cache,
 	}
 }
 
+static gboolean
+mail_shell_view_prepare_editor_cb (gpointer user_data)
+{
+	e_html_editor_prepare ();
+
+	return G_SOURCE_REMOVE;
+}
+
+/* DoxMail: preparing the composer editor loads the spelling dictionaries
+ * on the main thread (about 0.5 s), so it waits until the first message
+ * list is built; at a fixed time after the window showed it could hold
+ * the list back when the start ran slow. The shell keeps a later timeout
+ * for when the mail view is not the one opened. */
+static void
+mail_shell_view_first_list_built_cb (MessageList *message_list,
+                                     gpointer user_data)
+{
+	g_signal_handlers_disconnect_by_func (
+		message_list, mail_shell_view_first_list_built_cb, user_data);
+
+	e_named_timeout_add_seconds_full (
+		G_PRIORITY_LOW, 2, mail_shell_view_prepare_editor_cb, NULL, NULL);
+}
+
 void
 e_mail_shell_view_private_constructed (EMailShellView *mail_shell_view)
 {
@@ -604,6 +628,11 @@ e_mail_shell_view_private_constructed (EMailShellView *mail_shell_view)
 	message_list = e_mail_reader_get_message_list (reader);
 
 	em_folder_tree_set_selectable_widget (folder_tree, message_list);
+
+	/* DoxMail: the composer editor is prepared once the first list is up */
+	g_signal_connect (
+		message_list, "message-list-built",
+		G_CALLBACK (mail_shell_view_first_list_built_cb), NULL);
 
 	combo_box = e_shell_searchbar_get_filter_combo_box (searchbar);
 	g_signal_connect_object (
