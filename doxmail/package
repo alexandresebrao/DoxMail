@@ -2,7 +2,7 @@
 
 # Builds the DoxMail RPM from the committed tree (git HEAD):
 # dist/doxmail-<version>-<release>.<dist>.<arch>.rpm. Its last two lines of
-# output are the RPM and its sha256. The release is 0.<date>git<commit>, so
+# output are the RPM and its sha256. The release is 0.<date><time>git<commit>, so
 # each build sorts newer. doxmail/release publishes it for DoxIA's image.
 
 set -euo pipefail
@@ -11,7 +11,7 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 spec=doxmail/packaging/doxmail.spec
 version=$(sed -n 's/^Version: *//p' "$spec")
 commit=$(git rev-parse --short=10 HEAD)
-release="0.$(git log -1 --format=%cd --date=format:%Y%m%d)git$commit"
+release="0.$(git log -1 --format=%cd --date=format:%Y%m%d%H%M)git$commit"
 
 if [[ -n $(git status --porcelain --untracked-files=no) ]]; then
   echo "Uncommitted changes are not packaged (git HEAD is): $(git status --porcelain --untracked-files=no | wc -l) files" >&2
