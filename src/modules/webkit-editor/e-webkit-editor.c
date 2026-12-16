@@ -2411,7 +2411,7 @@ webkit_editor_set_spell_checking_languages (EContentEditor *editor,
 
 	wk_editor = E_WEBKIT_EDITOR (editor);
 	web_context = webkit_web_view_get_context (WEBKIT_WEB_VIEW (wk_editor));
-	webkit_web_context_set_spell_checking_languages (web_context, (const gchar * const *) languages);
+	e_web_view_set_spell_checking_languages (web_context, (const gchar * const *) languages);
 }
 
 static void
@@ -4270,7 +4270,7 @@ webkit_editor_constructed (GObject *object)
 	languages = e_spell_checker_list_active_languages (wk_editor->priv->spell_checker, NULL);
 
 	webkit_web_context_set_spell_checking_enabled (web_context, TRUE);
-	webkit_web_context_set_spell_checking_languages (web_context, (const gchar * const *) languages);
+	e_web_view_set_spell_checking_languages (web_context, (const gchar * const *) languages);
 	g_strfreev (languages);
 
 	/* When adding new scheme handlers add them also into webkit_editor_constructor() */

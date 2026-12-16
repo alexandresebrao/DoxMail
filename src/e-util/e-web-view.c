@@ -168,6 +168,38 @@ async_context_free (gpointer ptr)
 	g_slice_free (AsyncContext, async_context);
 }
 
+/**
+ * e_web_view_set_spell_checking_languages:
+ * @web_context: a #WebKitWebContext
+ * @languages: (array zero-terminated=1): the spell checking languages
+ *
+ * Calls webkit_web_context_set_spell_checking_languages() only when
+ * @languages differ from what was set last. WebKit's spell checker is
+ * one for the whole process and loads its dictionaries again on every
+ * call, even with the same languages (about 0.2-0.5 s on the main thread
+ * with pt_BR), and every #EWebView and composer editor sets them when
+ * it is made.
+ *
+ * Since: DoxMail
+ **/
+void
+e_web_view_set_spell_checking_languages (WebKitWebContext *web_context,
+                                         const gchar * const *languages)
+{
+	static gchar **applied = NULL;
+
+	g_return_if_fail (WEBKIT_IS_WEB_CONTEXT (web_context));
+	g_return_if_fail (languages != NULL);
+
+	if (applied && g_strv_equal ((const gchar * const *) applied, languages))
+		return;
+
+	webkit_web_context_set_spell_checking_languages (web_context, languages);
+
+	g_strfreev (applied);
+	applied = g_strdupv ((gchar **) languages);
+}
+
 static void
 e_web_view_update_spell_checking (EWebView *web_view,
 				  GSettings *settings)
@@ -182,7 +214,7 @@ e_web_view_update_spell_checking (EWebView *web_view,
 		languages = g_settings_get_strv (settings, "composer-spell-languages");
 
 		if (languages)
-			webkit_web_context_set_spell_checking_languages (web_context, (const gchar * const *) languages);
+			e_web_view_set_spell_checking_languages (web_context, (const gchar * const *) languages);
 		webkit_web_context_set_spell_checking_enabled (web_context, languages != NULL);
 
 		g_strfreev (languages);

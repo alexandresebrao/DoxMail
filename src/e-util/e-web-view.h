@@ -133,6 +133,9 @@ WebKitSettings *
 						(void);
 WebKitWebContext *
 		e_web_view_new_web_context	(void);
+void		e_web_view_set_spell_checking_languages
+						(WebKitWebContext *web_context,
+						 const gchar * const *languages);
 void		e_web_view_utils_apply_minimum_font_size
 						(WebKitSettings *wk_settings);
 gint		e_web_view_get_minimum_font_size(EWebView *web_view);
